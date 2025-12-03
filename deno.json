@@ -1,0 +1,34 @@
+{
+  "$schema": "https://docs.deno.com/runtime/manual/configuration/deno_json/",
+  "imports": {
+    "@modelcontextprotocol/sdk/": "npm:/@modelcontextprotocol/sdk@1.29.0/",
+    "zod": "npm:zod@^4",
+    "@std/encoding/base64": "jsr:@std/encoding@^1/base64",
+    "@std/encoding/hex": "jsr:@std/encoding@^1/hex"
+  },
+  "tasks": {
+    "dev": "deno run --watch --allow-env --allow-net --allow-write main.ts",
+    "start": "deno run --allow-env --allow-net --allow-write main.ts",
+    "inspect": "deno run -A npm:@modelcontextprotocol/inspector deno run --allow-env --allow-net --allow-write main.ts",
+    "check": "deno check main.ts",
+    "fmt": "deno fmt",
+    "lint": "deno lint",
+    "compile": "deno compile --allow-env --allow-net --allow-write -o ariake-mcp main.ts"
+  },
+  "compilerOptions": {
+    "strict": true,
+    "lib": ["deno.ns", "deno.window", "esnext"]
+  },
+  "fmt": {
+    "useTabs": false,
+    "lineWidth": 100,
+    "indentWidth": 2,
+    "semiColons": true,
+    "singleQuote": false
+  },
+  "lint": {
+    "rules": {
+      "tags": ["recommended"]
+    }
+  }
+}

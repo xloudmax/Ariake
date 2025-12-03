@@ -1,0 +1,34 @@
+# 编译产物
+/dist/
+/ariake-mcp
+/ariake-mcp.exe
+*.exe
+
+# Node 兼容目录(仅当 deno.json 设置 nodeModulesDir 为 "auto" 时才会出现)
+/node_modules/
+
+# 环境变量
+.env
+.env.local
+.env.*.local
+
+# 编辑器 / 系统
+.DS_Store
+.idea/
+.vscode/
+
+# 日志
+*.log
+
+# AI / Agent 相关文件:不纳入版本库
+.claude/
+.agents/
+CLAUDE.md
+AGENTS.md
+.cursor/
+.cursorrules
+.windsurfrules
+.aider*
+.github/copilot-instructions.md
+
+# 注意:deno.lock 建议提交到版本库,以锁定依赖版本,故不在此忽略。
