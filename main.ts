@@ -4,12 +4,11 @@
  * 该服务器通过标准输入/输出(stdio)与 MCP 客户端(如 Claude Desktop)通信:
  * 客户端会把本程序作为子进程启动,并用 stdin/stdout 传输 JSON-RPC 消息。
  *
- * 启动:deno task start
- * 开发(热重载):deno task dev
- * 调试:deno task inspect
+ * 可在 Deno 下直接运行(deno task start),也可打包后在 Node.js 下运行(node dist/main.js)。
  */
 import { StdioServerTransport } from "./src/deps.ts";
 import { createServer } from "./src/server.ts";
+import { exit } from "./src/runtime.ts";
 
 async function main(): Promise<void> {
   const server = createServer();
@@ -22,10 +21,10 @@ async function main(): Promise<void> {
   // 否则会破坏消息流导致客户端断开。所有日志/诊断信息只能写到 stderr。
   console.error("Ariake MCP 服务器已通过 stdio 启动");
 
-  // 注意:连接成功后不要主动调用 Deno.exit(),让事件循环保持运行以持续服务管道。
+  // 注意:连接成功后不要主动退出进程,让事件循环保持运行以持续服务管道。
 }
 
 main().catch((error) => {
   console.error("致命错误:", error);
-  Deno.exit(1);
+  exit(1);
 });

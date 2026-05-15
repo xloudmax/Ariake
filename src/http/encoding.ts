@@ -1,11 +1,9 @@
 /**
  * 字节与字符串之间的编解码工具。
  *
- * 贯穿两类 HTTP 工具:既负责把「请求体 / 原始请求」的字符串输入转成字节,
- * 也负责把「响应字节」按用户选择的方式渲染成文本(二进制 base64/hex/hexdump,或按字符集解码的文字)。
+ * 全部用 Deno 与 Node.js 都内置的能力实现(btoa/atob、TextEncoder/TextDecoder、globalThis.crypto),
+ * 不依赖任何外部包,便于打包成单文件后在两种运行时通用。
  */
-import { decodeBase64, encodeBase64 } from "@std/encoding/base64";
-import { decodeHex, encodeHex } from "@std/encoding/hex";
 
 /** 输入编码:决定如何把字符串(请求体 / 原始请求)转成字节。 */
 export const INPUT_ENCODINGS = ["utf-8", "base64", "hex"] as const;
@@ -16,14 +14,13 @@ export function encodeInput(input: string, encoding: InputEncoding): Uint8Array 
   switch (encoding) {
     case "base64":
       try {
-        return decodeBase64(input);
+        return base64ToBytes(input);
       } catch {
         throw new Error("无效的 base64 输入:只能包含 A-Z a-z 0-9 + / =,且填充正确");
       }
     case "hex":
-      // 容忍空白与大小写:先去掉所有空白字符。
       try {
-        return decodeHex(input.replace(/\s+/g, "").toLowerCase());
+        return hexToBytes(input);
       } catch {
         throw new Error("无效的 hex 输入:长度需为偶数,且只能包含 0-9 a-f");
       }
@@ -81,9 +78,9 @@ export function renderBody(
       };
     }
     case "base64":
-      return { body: encodeBase64(view), truncated, effectiveEncoding: "base64" };
+      return { body: bytesToBase64(view), truncated, effectiveEncoding: "base64" };
     case "hex":
-      return { body: encodeHex(view), truncated, effectiveEncoding: "hex" };
+      return { body: bytesToHex(view), truncated, effectiveEncoding: "hex" };
     case "hexdump":
       return { body: hexdump(view), truncated, effectiveEncoding: "hexdump" };
   }
@@ -121,6 +118,54 @@ export function isSupportedCharset(charset: string): boolean {
   }
 }
 
+// ---------------- 便携的 base64 / hex 实现 ----------------
+
+const B64_CHUNK = 0x8000;
+
+/** 字节 -> base64。 */
+export function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += B64_CHUNK) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + B64_CHUNK));
+  }
+  return btoa(binary);
+}
+
+/** base64 -> 字节(非法输入会抛错)。 */
+export function base64ToBytes(b64: string): Uint8Array {
+  const binary = atob(b64.replace(/\s+/g, ""));
+  const out = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    out[i] = binary.charCodeAt(i);
+  }
+  return out;
+}
+
+/** 字节 -> 十六进制小写字符串。 */
+export function bytesToHex(bytes: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < bytes.length; i++) {
+    s += bytes[i].toString(16).padStart(2, "0");
+  }
+  return s;
+}
+
+/** 十六进制字符串 -> 字节(容忍空白与大小写;非法输入会抛错)。 */
+export function hexToBytes(hex: string): Uint8Array {
+  const clean = hex.replace(/\s+/g, "").toLowerCase();
+  if (clean.length % 2 !== 0) {
+    throw new Error("hex 长度必须为偶数");
+  }
+  if (!/^[0-9a-f]*$/.test(clean)) {
+    throw new Error("hex 含非法字符");
+  }
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
 const PRINTABLE_MIN = 0x20;
 const PRINTABLE_MAX = 0x7e;
 
@@ -143,7 +188,6 @@ export function hexdump(bytes: Uint8Array): string {
         ascii += " ";
       }
     }
-    // 8 字节处插入一个额外空格,形成左右两半。
     const left = hexCells.slice(0, 8).join(" ");
     const right = hexCells.slice(8).join(" ");
     lines.push(`${offset}  ${left}  ${right}  |${ascii}|`);
@@ -155,7 +199,7 @@ export function hexdump(bytes: Uint8Array): string {
 export async function sha256Hex(bytes: Uint8Array): Promise<string> {
   // Web 加密 API 要求 BufferSource(底层为 ArrayBuffer);Uint8Array 的泛型默认含 SharedArrayBuffer,故断言。
   const digest = await crypto.subtle.digest("SHA-256", bytes as BufferSource);
-  return encodeHex(new Uint8Array(digest));
+  return bytesToHex(new Uint8Array(digest));
 }
 
 /** 把多个字节块拼接成一个连续的 Uint8Array。 */

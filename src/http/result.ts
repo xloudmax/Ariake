@@ -3,6 +3,7 @@
  * 供 http_request 与 raw_http_request 两个工具共用。
  */
 import { type OutputMode, renderBody, sha256Hex } from "./encoding.ts";
+import { writeFileBytes } from "../runtime.ts";
 
 /** 写文件的结果信息。 */
 export interface FileWriteInfo {
@@ -44,7 +45,7 @@ export async function presentBytes(
   if (opts.outputFile) {
     // 文件写入失败(目录不存在、无权限等)不应吞掉整个响应:记下原因并照常返回响应内容。
     try {
-      await Deno.writeFile(opts.outputFile, bytes);
+      await writeFileBytes(opts.outputFile, bytes);
       file = {
         path: opts.outputFile,
         bytesWritten: bytes.length,
