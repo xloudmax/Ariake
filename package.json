@@ -1,0 +1,39 @@
+{
+  "name": "ariake-mcp",
+  "version": "0.1.0",
+  "description": "自定义网络请求 MCP 服务器:可发送任意方法/请求头的 HTTP 请求与 RAW HTTP 报文,自定义响应呈现并写入文件。可在 Deno 与 Node.js 上运行。",
+  "type": "module",
+  "bin": {
+    "ariake-mcp": "dist/main.js"
+  },
+  "main": "dist/main.js",
+  "exports": {
+    ".": "./dist/main.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "deno task build",
+    "prepublishOnly": "deno task build",
+    "start": "node dist/main.js"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "http",
+    "raw-http",
+    "fetch",
+    "deno",
+    "nodejs"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

@@ -1,18 +1,19 @@
 {
-  "$schema": "https://docs.deno.com/runtime/manual/configuration/deno_json/",
+  "nodeModulesDir": "none",
   "imports": {
     "@modelcontextprotocol/sdk/": "npm:/@modelcontextprotocol/sdk@1.29.0/",
     "zod": "npm:zod@^4",
-    "@std/encoding/base64": "jsr:@std/encoding@^1/base64",
-    "@std/encoding/hex": "jsr:@std/encoding@^1/hex"
+    "esbuild": "npm:esbuild@^0.25.5",
+    "@luca/esbuild-deno-loader": "jsr:@luca/esbuild-deno-loader@^0.11.1"
   },
   "tasks": {
     "dev": "deno run --watch --allow-env --allow-net --allow-write main.ts",
     "start": "deno run --allow-env --allow-net --allow-write main.ts",
     "inspect": "deno run -A npm:@modelcontextprotocol/inspector deno run --allow-env --allow-net --allow-write main.ts",
-    "check": "deno check main.ts",
+    "check": "deno check main.ts build.ts",
     "fmt": "deno fmt",
     "lint": "deno lint",
+    "build": "deno run -A build.ts",
     "compile": "deno compile --allow-env --allow-net --allow-write -o ariake-mcp main.ts"
   },
   "compilerOptions": {
