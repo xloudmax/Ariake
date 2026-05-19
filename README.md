@@ -1,7 +1,8 @@
 # Ariake MCP —— 自定义网络请求服务器
 
 一个基于 [Deno](https://deno.com/) 与 TypeScript 编写的 **MCP(Model Context
-Protocol)服务器**,让客户端/模型能够发送高度自定义的网络请求。
+Protocol)服务器**,让客户端/模型能够发送高度自定义的网络请求。源码用 Deno
+开发,亦可一键打包成**自包含单文件**,在 **Node.js(≥ 20)** 上零依赖运行。
 
 ## 能力一览
 
@@ -16,7 +17,8 @@ Protocol)服务器**,让客户端/模型能够发送高度自定义的网络请�
 
 ## 环境要求
 
-- [Deno](https://docs.deno.com/runtime/getting_started/installation/) ≥ 2.5(在 2.7 上验证)
+- 开发:[Deno](https://docs.deno.com/runtime/getting_started/installation/) ≥ 2.5(在 2.7 上验证)
+- 运行打包产物:**Node.js ≥ 20**(或继续用 Deno)
 
 ## 目录结构
 
@@ -24,9 +26,13 @@ Protocol)服务器**,让客户端/模型能够发送高度自定义的网络请�
 Ariake/
 ├── deno.json              # 依赖映射、任务、编译/格式化/lint 配置
 ├── deno.lock              # 依赖锁文件
+├── package.json           # npm 包配置(name/bin/exports/files…)
+├── build.ts               # 打包脚本(esbuild + deno 加载器 → dist/main.js)
+├── dist/main.js           # 打包产物:自包含单文件,Node 可直接运行(构建后生成)
 ├── main.ts                # 入口:创建服务器并连接 stdio 传输层
 ├── src/
 │   ├── deps.ts            # MCP SDK 依赖统一入口(集中处理 Deno 类型解析)
+│   ├── runtime.ts         # 跨运行时适配层(Deno ↔ Node:套接字/写文件/退出)
 │   ├── config.ts          # 服务器元信息(名称、版本)
 │   ├── server.ts          # 装配 McpServer
 │   ├── http/              # 网络请求的底层实现
@@ -160,6 +166,44 @@ deno task lint      # 静态检查
 > 客户端通过管道通信,**Deno 无法在管道里弹出交互式授权**;缺少权限会直接抛出
 > `PermissionDenied`,所以权限必须用命令行标志预先授予。
 
+若使用打包后的 Node 产物(见下节),客户端配置改为:
+
+```json
+{
+  "mcpServers": {
+    "ariake": {
+      "command": "node",
+      "args": ["/绝对路径/到/Ariake/dist/main.js"]
+    }
+  }
+}
+```
+
+> Node 产物没有权限沙箱(网络/写文件不受标志限制),请自行评估暴露范围。
+
+## 在 Node.js 运行与发布到 npm
+
+源码用 Deno 开发,但可打包成一个**自包含单文件** `dist/main.js`(MCP SDK 与 zod
+一并内联,零运行时依赖), Node.js ≥ 20 可直接运行。跨运行时差异(套接字、写文件、退出)由
+`src/runtime.ts` 在运行时判定。
+
+```bash
+# 1) 打包(需要 Deno;esbuild + deno 加载器解析 import map / npm: 依赖)
+deno task build          # 生成 dist/main.js(带 #!/usr/bin/env node)
+
+# 2) 用 Node 直接运行
+node dist/main.js
+
+# 3) 发布到 npm(prepublishOnly 会自动先打包)
+npm publish              # 包名见 package.json 的 "name"
+
+# 4) 安装后即有 ariake-mcp 可执行命令(bin)
+npm i -g ariake-mcp && ariake-mcp
+```
+
+`package.json` 已配置 `bin` / `exports` / `files`(仅发布 `dist` 与 `README.md`)/ `engines`(node ≥
+20)/ `publishConfig`。发布前改好 `name` 与 `version` 即可。
+
 ## 权限说明
 
 | 标志            | 作用       | 为何需要                             |
@@ -196,7 +240,9 @@ deno task lint      # 静态检查
 - **工具 schema 用原始 zod shape**,不要用 `z.object(...)` 包裹。
 - **连接后别退出**:`server.connect()` 之后不要 `Deno.exit()`。
 
-## 打包为单文件
+## 打包为可执行文件(Deno 原生)
+
+除了上面的 Node 单文件 bundle,也可用 Deno 直接编译成原生可执行二进制(无需运行时):
 
 ```bash
 deno task compile   # 产物 ./ariake-mcp,权限已内嵌
