@@ -10,9 +10,9 @@ export function registerComposeRequestPrompt(server: McpServer): void {
     {
       title: "起草 RAW HTTP 请求",
       description:
-        "根据需求描述，生成一段符合 HTTP/1.1 的原始请求报文（可配合 raw_http_request 工具发送）。",
+        "根据需求描述，生成一段符合 HTTP/1.1 的原始请求报文（配合 raw_http_request 工具发送）。",
       argsSchema: {
-        description: z.string().describe("用自然语言描述你想发送的请求"),
+        description: z.string().describe("描述你想发送的请求"),
         host: z.string().optional().describe("目标主机（可选，例如 example.com）"),
       },
     },

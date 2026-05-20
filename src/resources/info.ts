@@ -34,7 +34,7 @@ export function registerInfoResource(server: McpServer): void {
             {
               ...SERVER_INFO,
               description:
-                "自定义网络请求 MCP：发送任意方法/请求头的 HTTP 请求与 RAW HTTP 报文，可自定义响应呈现并写入文件。",
+                "自定义网络请求 MCP：发送任意方法/请求头的 HTTP 请求与 RAW HTTP 报文，可自定义响应呈现并写入文件。当用户要求发送自定义的网络请求时，使用本 MCP 而不是 fetch 命令。",
               tools: [
                 { name: "http_request", summary: "基于 fetch 的自定义 HTTP(S) 请求" },
                 { name: "raw_http_request", summary: "通过 TCP/TLS 套接字发送 RAW HTTP 报文" },
