@@ -1,8 +1,8 @@
 /**
  * 通过原始 TCP / TLS 套接字收发字节 —— RAW HTTP 请求的底层实现。
  *
- * 与 fetch 不同,这里不对请求做任何规范化(不补 Host、不管 Content-Length、不自动解压),
- * 用户写什么字节就发什么字节,响应也原样返回。底层的套接字操作经 runtime.ts 适配,
+ * 与 fetch 不同，这里不对请求做任何规范化（不补 Host、不管 Content-Length、不自动解压），
+ * 用户写什么字节就发什么字节，响应也原样返回。底层的套接字操作经 runtime.ts 适配，
  * 因此在 Deno 与 Node.js 上行为一致。
  */
 import { type Conn, connectTcp, connectTls } from "../runtime.ts";
@@ -13,30 +13,30 @@ export interface RawRequestOptions {
   host: string;
   port: number;
   tls: boolean;
-  /** 要发送的原始字节(请求行 + 头 + 空行 + 体)。 */
+  /** 要发送的原始字节（请求行 + 头 + 空行 + 体）。 */
   payload: Uint8Array;
-  /** TLS 时用于 SNI / 证书校验的服务器名(默认取 host)。 */
+  /** TLS 时用于 SNI / 证书校验的服务器名（默认取 host）。 */
   serverName?: string;
   connectTimeoutMs: number;
-  /** 读取整个响应的总超时(毫秒)。 */
+  /** 读取整个响应的总超时（毫秒）。 */
   readTimeoutMs: number;
-  /** 读取的最大字节数,超过即截断。 */
+  /** 读取的最大字节数，超过即截断。 */
   maxBytes: number;
 }
 
 /** RAW 响应结果。 */
 export interface RawResponse {
-  /** 收到的原始响应字节(可能因 maxBytes 截断)。 */
+  /** 收到的原始响应字节（可能因 maxBytes 截断）。 */
   bytes: Uint8Array;
   /** 因超过 maxBytes 而截断。 */
   truncated: boolean;
-  /** 因读取超时而提前结束(此时拿到的是部分响应)。 */
+  /** 因读取超时而提前结束（此时拿到的是部分响应）。 */
   timedOut: boolean;
-  /** 连接建立 + 收发的总耗时(毫秒)。 */
+  /** 连接建立 + 收发的总耗时（毫秒）。 */
   elapsedMs: number;
 }
 
-/** 给一个 promise 套上超时;超时则 reject。 */
+/** 给一个 promise 套上超时；超时则 reject。 */
 function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
   let timer = 0;
   const timeout = new Promise<never>((_, reject) => {
@@ -48,8 +48,8 @@ function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promi
 /**
  * 建立连接、发送 payload、读取完整响应。
  *
- * 读取策略:循环读取直到对端关闭(EOF)、达到 maxBytes、或超过 readTimeoutMs 总超时。
- * 注意:对 keep-alive 的服务器,若不在请求头里声明 `Connection: close`,服务器不会主动关闭连接,
+ * 读取策略：循环读取直到对端关闭(EOF)、达到 maxBytes、或超过 readTimeoutMs 总超时。
+ * 注意：对 keep-alive 的服务器，若不在请求头里声明 `Connection: close`，服务器不会主动关闭连接，
  * 此时会一直读到 readTimeoutMs 超时为止 —— 建议 RAW 请求显式带上 `Connection: close`。
  */
 export async function sendRaw(opts: RawRequestOptions): Promise<RawResponse> {
@@ -73,7 +73,7 @@ export async function sendRaw(opts: RawRequestOptions): Promise<RawResponse> {
     let truncated = false;
     let timedOut = false;
 
-    // 整段读取的总超时:任一次读取与该计时器竞速;计时器先到则结束读取。
+    // 整段读取的总超时：任一次读取与该计时器竞速；计时器先到则结束读取。
     let readTimer = 0;
     const deadline = new Promise<"timeout">((resolve) => {
       readTimer = setTimeout(() => resolve("timeout"), opts.readTimeoutMs);
@@ -81,7 +81,7 @@ export async function sendRaw(opts: RawRequestOptions): Promise<RawResponse> {
 
     try {
       while (true) {
-        // 给读取挂一个空 catch:超时后我们会 close 连接,使这个悬空的读取拒绝,
+        // 给读取挂一个空 catch：超时后我们会 close 连接，使这个悬空的读取拒绝，
         // 提前标记为已处理可避免「未处理的 Promise 拒绝」。
         const readPromise = conn.readChunk();
         readPromise.catch(() => {});
@@ -92,11 +92,11 @@ export async function sendRaw(opts: RawRequestOptions): Promise<RawResponse> {
           break;
         }
         if (result === null) {
-          break; // 对端关闭,响应读完
+          break; // 对端关闭，响应读完
         }
         const chunk = result;
         if (total + chunk.length > opts.maxBytes) {
-          // 超过上限:只保留到上限为止,并标记截断(确实仍有更多数据)。
+          // 超过上限：只保留到上限为止，并标记截断（确实仍有更多数据）。
           const remaining = opts.maxBytes - total;
           chunks.push(chunk.subarray(0, remaining));
           total += remaining;

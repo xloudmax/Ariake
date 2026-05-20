@@ -1,14 +1,14 @@
 /**
- * 资源:支持的编码 —— 列出工具参数可用的取值,方便客户端/模型发现。
+ * 资源：支持的编码 —— 列出工具参数可用的取值，方便客户端/模型发现。
  *
- * - inputEncodings:请求体 / 原始请求的输入编码(bodyEncoding、rawEncoding);
- * - outputModes:响应呈现方式(outputMode);
- * - textCharsets:outputMode=text 时可用的字符集(经当前运行时实际校验后才列出)。
+ * - inputEncodings：请求体 / 原始请求的输入编码(bodyEncoding、rawEncoding)；
+ * - outputModes：响应呈现方式(outputMode)；
+ * - textCharsets：outputMode=text 时可用的字符集（经当前运行时实际校验后才列出）。
  */
 import type { McpServer } from "../deps.ts";
 import { INPUT_ENCODINGS, isSupportedCharset, OUTPUT_MODES } from "../http/encoding.ts";
 
-/** 一组常见字符集候选(WHATWG 编码标签);实际是否可用以运行时校验为准。 */
+/** 一组常见字符集候选（WHATWG 编码标签）；实际是否可用以运行时校验为准。 */
 const CHARSET_CANDIDATES = [
   "utf-8",
   "utf-16le",
@@ -50,8 +50,8 @@ export function registerEncodingsResource(server: McpServer): void {
         textCharsets,
         notes: [
           "inputEncodings 用于 bodyEncoding / rawEncoding:base64、hex 可携带任意二进制。",
-          "outputModes:text 按字符集解码;base64/hex/hexdump 为二进制表示;none 不内联响应体。",
-          "textCharsets 由当前运行时的 TextDecoder 实际支持情况决定;未列出的标签会回退到 utf-8。",
+          "outputModes:text 按字符集解码；base64/hex/hexdump 为二进制表示；none 不内联响应体。",
+          "textCharsets 由当前运行时的 TextDecoder 实际支持情况决定；未列出的标签会回退到 utf-8。",
         ],
       };
       return {

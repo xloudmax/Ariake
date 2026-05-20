@@ -1,9 +1,9 @@
 /**
- * 跨运行时适配层:让同一份代码在 Deno 与 Node.js 上都能运行。
+ * 跨运行时适配层：让同一份代码在 Deno 与 Node.js 上都能运行。
  *
- * 把「运行时相关」的操作(套接字连接、写文件、退出进程)集中抽象到这里;
- * 上层模块(raw.ts / result.ts / main.ts)只依赖本模块,不直接调用 Deno.* 或 node:*。
- * 打包(esbuild)成 Node 产物时,Deno 分支不会在 Node 上执行(由 isDeno 守卫),
+ * 把「运行时相关」的操作（套接字连接、写文件、退出进程）集中抽象到这里；
+ * 上层模块(raw.ts / result.ts / main.ts)只依赖本模块，不直接调用 Deno.* 或 node:*。
+ * 打包(esbuild)成 Node 产物时，Deno 分支不会在 Node 上执行（由 isDeno 守卫），
  * node:net / node:tls / node:fs 则作为 Node 内置模块按需动态加载。
  */
 
@@ -13,11 +13,11 @@ const D = (globalThis as any).Deno;
 /** 当前运行时是否为 Deno。 */
 export const isDeno = typeof D?.version?.deno === "string";
 
-/** 统一的连接接口:按块拉取读取、整体写入、关闭。 */
+/** 统一的连接接口：按块拉取读取、整体写入、关闭。 */
 export interface Conn {
-  /** 读取下一块数据;对端关闭时返回 null。 */
+  /** 读取下一块数据；对端关闭时返回 null。 */
   readChunk(): Promise<Uint8Array | null>;
-  /** 写入全部字节(内部处理可能的半包写)。 */
+  /** 写入全部字节（内部处理可能的半包写）。 */
   write(data: Uint8Array): Promise<void>;
   /** 关闭连接。 */
   close(): void;
@@ -43,7 +43,7 @@ class DenoConn implements Conn {
     let written = 0;
     while (written < data.length) {
       const n = await this.#conn.write(data.subarray(written));
-      if (n === 0) throw new Error("写入返回 0 字节,连接可能已断开");
+      if (n === 0) throw new Error("写入返回 0 字节，连接可能已断开");
       written += n;
     }
   }
@@ -51,7 +51,7 @@ class DenoConn implements Conn {
     try {
       this.#conn.close();
     } catch {
-      // 连接可能已被对端关闭,忽略。
+      // 连接可能已被对端关闭，忽略。
     }
   }
 }
@@ -73,7 +73,7 @@ class NodeConn implements Conn {
     this.#socket = socket;
 
     socket.on("data", (chunk: Uint8Array) => {
-      // Node 传来的 Buffer 可能来自内部缓冲池,复制一份以免后续被复用覆盖。
+      // Node 传来的 Buffer 可能来自内部缓冲池，复制一份以免后续被复用覆盖。
       const copy = new Uint8Array(chunk.length);
       copy.set(chunk);
       const w = this.#takeWaiter();
@@ -147,7 +147,7 @@ export async function connectTcp(host: string, port: number): Promise<Conn> {
   return await nodeConnect(() => net.connect({ host, port }), "connect");
 }
 
-/** 建立 TLS 连接(serverName 用于 SNI / 证书校验)。 */
+/** 建立 TLS 连接（serverName 用于 SNI / 证书校验）。 */
 export async function connectTls(host: string, port: number, serverName?: string): Promise<Conn> {
   if (isDeno) {
     return new DenoConn(
@@ -161,7 +161,7 @@ export async function connectTls(host: string, port: number, serverName?: string
   );
 }
 
-/** 把字节写入文件(覆盖)。 */
+/** 把字节写入文件（覆盖）。 */
 export async function writeFileBytes(path: string, bytes: Uint8Array): Promise<void> {
   if (isDeno) {
     await D.writeFile(path, bytes);

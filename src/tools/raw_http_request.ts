@@ -1,10 +1,10 @@
 /**
- * 工具:raw_http_request —— 通过原始 TCP / TLS 套接字发送 RAW HTTP 请求。
+ * 工具：raw_http_request —— 通过原始 TCP / TLS 套接字发送 RAW HTTP 请求。
  *
- * 用户自行编写完整的请求报文(请求行 + 头 + 空行 + 体),逐字节原样发送,响应也原样返回。
- * 适用于:构造 fetch 禁止的请求头、发送畸形/非标准请求、需要拿到「线缆上的原始字节」(不解压、不规范化)。
+ * 用户自行编写完整的请求报文（请求行 + 头 + 空行 + 体），逐字节原样发送，响应也原样返回。
+ * 适用于：构造 fetch 禁止的请求头、发送畸形/非标准请求、需要拿到「线缆上的原始字节」（不解压、不规范化）。
  *
- * 提示:对 keep-alive 服务器请在头里显式加 `Connection: close`,否则会一直读到 readTimeoutMs 超时。
+ * 提示：对 keep-alive 服务器请在头里显式加 `Connection: close`，否则会一直读到 readTimeoutMs 超时。
  */
 import type { McpServer } from "../deps.ts";
 import { z } from "zod";
@@ -19,51 +19,51 @@ export function registerRawHttpRequestTool(server: McpServer): void {
     {
       title: "RAW HTTP 请求",
       description:
-        "通过原始 TCP/TLS 套接字逐字节发送自定义 HTTP 报文,响应原样返回(不解压、不规范化)。可解析响应行与响应头,并把字节写入文件。",
+        "通过原始 TCP/TLS 套接字逐字节发送自定义 HTTP 报文，响应原样返回（不解压、不规范化）。可解析响应行与响应头，并把字节写入文件。",
       inputSchema: {
         raw: z.string().describe(
-          '完整的原始请求报文,例如:"GET / HTTP/1.1\\r\\nHost: example.com\\r\\nConnection: close\\r\\n\\r\\n"',
+          '完整的原始请求报文，例如："GET / HTTP/1.1\\r\\nHost: example.com\\r\\nConnection: close\\r\\n\\r\\n"',
         ),
         rawEncoding: z.enum(INPUT_ENCODINGS).default("utf-8").describe(
-          "如何把 raw 字符串转成字节:utf-8 / base64 / hex(后两者用于发送任意二进制)",
+          "如何把 raw 字符串转成字节：utf-8 / base64 / hex（后两者用于发送任意二进制）",
         ),
         normalizeLineEndings: z.boolean().default(true).describe(
-          "仅在 rawEncoding=utf-8 时生效:把换行统一规范化为 CRLF(\\r\\n)。需要发送畸形换行时设为 false",
+          "仅在 rawEncoding=utf-8 时生效：把换行统一规范化为 CRLF(\\r\\n)。需要发送畸形换行时设为 false",
         ),
         url: z.string().optional().describe(
-          "可选:从该 URL 推断 host/port/tls(会被下面的显式字段覆盖)",
+          "可选：从该 URL 推断 host/port/tls（会被下面的显式字段覆盖）",
         ),
-        host: z.string().optional().describe("目标主机名(未提供 url 时必填)"),
-        port: z.number().int().positive().optional().describe("目标端口(默认 tls?443:80)"),
-        tls: z.boolean().optional().describe("是否使用 TLS(https 用 true)"),
-        connectTimeoutMs: z.number().int().positive().default(10000).describe("连接超时(毫秒)"),
+        host: z.string().optional().describe("目标主机名（未提供 url 时必填）"),
+        port: z.number().int().positive().optional().describe("目标端口（默认 tls?443:80）"),
+        tls: z.boolean().optional().describe("是否使用 TLS（https 用 true）"),
+        connectTimeoutMs: z.number().int().positive().default(10000).describe("连接超时（毫秒）"),
         readTimeoutMs: z.number().int().positive().default(30000).describe(
-          "读取整个响应的总超时(毫秒)",
+          "读取整个响应的总超时（毫秒）",
         ),
         maxBytes: z.number().int().positive().default(5_000_000).describe(
-          "读取的最大字节数,超出截断",
+          "读取的最大字节数，超出截断",
         ),
         responseTarget: z.enum(["full", "body"]).default("full").describe(
-          "呈现/写入「完整响应(含响应头)」还是「仅响应体」",
+          "呈现/写入「完整响应（含响应头）」还是「仅响应体」",
         ),
-        parse: z.boolean().default(true).describe("是否解析响应行与响应头(便于阅读)"),
+        parse: z.boolean().default(true).describe("是否解析响应行与响应头（便于阅读）"),
         outputMode: z.enum(OUTPUT_MODES).default("text").describe(
-          "响应呈现:text / base64 / hex / hexdump / none",
+          "响应呈现：text / base64 / hex / hexdump / none",
         ),
         responseEncoding: z.string().default("utf-8").describe(
-          "outputMode=text 时的字符集,如 utf-8、gbk、latin1",
+          "outputMode=text 时的字符集，如 utf-8、gbk、latin1",
         ),
         maxInlineBytes: z.number().int().positive().default(65536).describe(
-          "内联呈现的最大字节数,超出截断",
+          "内联呈现的最大字节数，超出截断",
         ),
         outputFile: z.string().optional().describe(
-          "若提供,把所选目标(full/body)的完整字节写入该文件",
+          "若提供，把所选目标（full/body）的完整字节写入该文件",
         ),
       },
     },
     async (input) => {
       try {
-        // 解析连接目标:url 提供默认值,显式字段优先。
+        // 解析连接目标：url 提供默认值，显式字段优先。
         const fromUrl = input.url ? targetFromUrl(input.url) : undefined;
         const tls = input.tls ?? fromUrl?.tls ?? false;
         const host = input.host ?? fromUrl?.host;
@@ -141,7 +141,7 @@ export function registerRawHttpRequestTool(server: McpServer): void {
           isError: true,
           content: [{
             type: "text",
-            text: `RAW 请求失败:${error instanceof Error ? error.message : String(error)}`,
+            text: `RAW 请求失败：${error instanceof Error ? error.message : String(error)}`,
           }],
         };
       }
@@ -149,7 +149,7 @@ export function registerRawHttpRequestTool(server: McpServer): void {
   );
 }
 
-/** 定位响应头与响应体的分界(优先 CRLFCRLF,退而求其次 LFLF)。 */
+/** 定位响应头与响应体的分界（优先 CRLFCRLF，退而求其次 LFLF）。 */
 function findHeaderEnd(bytes: Uint8Array): { headEnd: number; bodyStart: number } | null {
   for (let i = 0; i + 3 < bytes.length; i++) {
     if (bytes[i] === 13 && bytes[i + 1] === 10 && bytes[i + 2] === 13 && bytes[i + 3] === 10) {
@@ -173,7 +173,7 @@ interface ParsedHead {
   headerLines: string[];
 }
 
-/** 解析响应头部分(状态行 + 各响应头)。 */
+/** 解析响应头部分（状态行 + 各响应头）。 */
 function parseHead(headBytes: Uint8Array): ParsedHead {
   const text = new TextDecoder("utf-8").decode(headBytes);
   const lines = text.split(/\r\n|\n/);
@@ -227,17 +227,17 @@ function renderSummary(
   const lines: string[] = [
     `${
       s.target.tls ? "TLS" : "TCP"
-    } ${s.target.host}:${s.target.port}  发送 ${s.sentBytes} 字节,收到 ${s.responseBytes} 字节(${s.elapsedMs}ms)`,
+    } ${s.target.host}:${s.target.port}  发送 ${s.sentBytes} 字节，收到 ${s.responseBytes} 字节(${s.elapsedMs}ms)`,
   ];
-  if (parsed) lines.push(`状态行:${parsed.statusLine}`);
+  if (parsed) lines.push(`状态行：${parsed.statusLine}`);
   if (s.timedOut) {
-    lines.push("提示:读取在超时前未见连接关闭,返回的是部分响应(可加 `Connection: close`)。");
+    lines.push("提示：读取在超时前未见连接关闭，返回的是部分响应（可加 `Connection: close`）。");
   }
-  if (s.truncated) lines.push("提示:响应超过 maxBytes,已截断。");
-  if (present.note) lines.push(`提示:${present.note}`);
+  if (s.truncated) lines.push("提示：响应超过 maxBytes，已截断。");
+  if (present.note) lines.push(`提示：${present.note}`);
   if (present.file) {
     lines.push(
-      `已写入文件:${present.file.path}(${present.file.bytesWritten} 字节,sha256=${present.file.sha256})`,
+      `已写入文件：${present.file.path}（${present.file.bytesWritten} 字节，sha256=${present.file.sha256}）`,
     );
   }
 
@@ -247,9 +247,9 @@ function renderSummary(
   }
   if (present.body !== undefined) {
     const label = s.responseTarget === "body" ? "响应体" : "完整响应";
-    text += `\n\n--- ${label}(${s.responseEncoding}${
-      s.bodyTruncated ? ",已截断" : ""
-    }) ---\n${present.body}`;
+    text += `\n\n--- ${label}（${s.responseEncoding}${
+      s.bodyTruncated ? "，已截断" : ""
+    }） ---\n${present.body}`;
   }
   return text;
 }
