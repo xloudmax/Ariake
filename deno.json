@@ -2,9 +2,7 @@
   "nodeModulesDir": "none",
   "imports": {
     "@modelcontextprotocol/sdk/": "npm:/@modelcontextprotocol/sdk@1.29.0/",
-    "zod": "npm:zod@^4",
-    "esbuild": "npm:esbuild@^0.25.5",
-    "@luca/esbuild-deno-loader": "jsr:@luca/esbuild-deno-loader@^0.11.1"
+    "zod": "npm:zod@^4"
   },
   "tasks": {
     "dev": "deno run --watch --allow-env --allow-net --allow-write main.ts",

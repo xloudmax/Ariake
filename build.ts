@@ -1,35 +1,27 @@
 /**
- * 打包脚本：把 Deno 源码打成一个「自包含单文件」，供 Node.js 直接运行。
+ * 打包脚本：用内置的 `deno bundle` 把源码打成一个「自包含单文件」dist/main.js，供 Node.js 直接运行。
  *
- * 使用 esbuild + esbuild-deno-loader：后者让 esbuild 能解析 deno.json 里的 import map、
- * npm: 与 jsr: 说明符，从而把 MCP SDK、zod 等依赖一并内联进产物；node:* 内置模块保持外部
- * （由 Node 运行时提供）。运行时相关分支由 src/runtime.ts 在运行时判定，Deno 分支不会在 Node 上执行。
+ * 运行时代码只用通用的 node:* API 与 Web 全局，故产物在 Node 与 Deno 上都能跑：
+ * deno bundle 会把 npm 依赖（MCP SDK、zod）内联进产物，而 node:net / node:tls / node:fs
+ * 等保留为外部内置（由运行时提供）。
  *
- * 运行：deno task build
- * 产物：dist/main.js（带 #!/usr/bin/env node，可直接 `node dist/main.js` 执行）
+ * 本脚本本身是构建工具，运行在 Deno 下（deno bundle 是 Deno 命令）。
+ * 运行：deno task build  ->  产物 dist/main.js（带 #!/usr/bin/env node，可 `node dist/main.js` 执行）
  */
-import * as esbuild from "esbuild";
-import { denoPlugins } from "@luca/esbuild-deno-loader";
+const out = new URL("./dist/main.js", import.meta.url).pathname;
+const entry = new URL("./main.ts", import.meta.url).pathname;
 
-const here = (rel: string) => new URL(rel, import.meta.url).pathname;
+const { code } = await new Deno.Command("deno", {
+  args: ["bundle", "--platform=deno", "-o", out, entry],
+  stdout: "inherit",
+  stderr: "inherit",
+}).output();
+if (code !== 0) Deno.exit(code);
 
-const result = await esbuild.build({
-  // 加载器自带的 esbuild 类型与本项目引入的 esbuild 类型版本不同，做一次类型断言。
-  plugins: denoPlugins({ configPath: here("./deno.json") }) as esbuild.Plugin[],
-  entryPoints: [here("./main.ts")],
-  outfile: here("./dist/main.js"),
-  bundle: true,
-  format: "esm",
-  platform: "node",
-  target: "node20",
-  banner: { js: "#!/usr/bin/env node" },
-  legalComments: "none",
-  logLevel: "info",
-});
-
-await esbuild.stop();
-
-for (const w of result.warnings) {
-  console.error("⚠", w.text);
+// deno bundle 不会加入 shebang，这里补上，使 npm bin 与直接执行可用。
+const SHEBANG = "#!/usr/bin/env node\n";
+const src = await Deno.readTextFile(out);
+if (!src.startsWith("#!")) {
+  await Deno.writeTextFile(out, SHEBANG + src);
 }
-console.error(`已生成 dist/main.js（警告 ${result.warnings.length} 条）`);
+console.error("已生成 dist/main.js");
