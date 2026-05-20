@@ -32,6 +32,14 @@
     "nodejs"
   ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xloudmax/Ariake.git"
+  },
+  "homepage": "https://github.com/xloudmax/Ariake#readme",
+  "bugs": {
+    "url": "https://github.com/xloudmax/Ariake/issues"
+  },
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
